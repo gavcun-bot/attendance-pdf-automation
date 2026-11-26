@@ -1,0 +1,98 @@
+{
+  "name": "Attendance | Wednesday reminder",
+  "flow": [
+    {
+      "id": 3,
+      "module": "google-sheets:updateCell",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "cell": "A1",
+        "value": "Attendance Schedule - Week of {{formatDate(setDay(now; 9); \"MM/DD/YYYY\"; \"UTC\")}}",
+        "select": "map",
+        "sheetId": "Schedule",
+        "spreadsheetId": "REPLACE_WITH_SPREADSHEET_ID",
+        "valueInputOption": "RAW"
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0,
+          "name": "Update Attendance Heading"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "module": "google-drive:updateAFile",
+      "version": 4,
+      "parameters": {},
+      "mapper": {
+        "file": "REPLACE_WITH_SPREADSHEET_ID",
+        "title": "Attendance Schedule - Week of {{formatDate(setDay(now; 9); \"MM/DD/YYYY\"; \"UTC\")}}",
+        "select": "map",
+        "changeContent": false
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0,
+          "name": "Rename Attendance File"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "module": "email:ActionSendEmail",
+      "version": 7,
+      "parameters": {
+        "saveAfterSent": false
+      },
+      "mapper": {
+        "cc": [],
+        "to": [
+          "team@example.invalid"
+        ],
+        "bcc": [
+          "archive@example.invalid"
+        ],
+        "from": "coordinator@example.invalid",
+        "text": "Hello team,\n\nPlease update your availability for next week in the schedule before Friday.\n\nhttps://docs.google.com/spreadsheets/d/REPLACE_WITH_SPREADSHEET_ID/edit",
+        "sender": "",
+        "headers": [],
+        "replyTo": "",
+        "subject": "Attendance Schedule - Week of {{formatDate(setDay(now; 9); \"MM/DD/YYYY\"; \"UTC\")}}",
+        "priority": "normal",
+        "inReplyTo": "",
+        "references": [],
+        "attachments": [],
+        "contentType": "text"
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": true,
+      "confidential": true,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    },
+    "notes": []
+  }
+}

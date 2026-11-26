@@ -1,0 +1,339 @@
+{
+  "name": "Attendance | Friday PDF reply",
+  "flow": [
+    {
+      "id": 2,
+      "module": "email:ActionGetEmails",
+      "version": 7,
+      "parameters": {},
+      "mapper": {
+        "id": "",
+        "to": "",
+        "from": "coordinator@example.invalid",
+        "text": "",
+        "since": "",
+        "before": "",
+        "folder": "INBOX",
+        "subject": "Attendance Schedule - Week of {{formatDate(setDay(now; 9); \"MM/DD/YYYY\"; \"UTC\")}}",
+        "criteria": "ALL",
+        "markSeen": false,
+        "maxResults": "1000",
+        "searchType": "simple",
+        "continueWhenNoRes": false
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0,
+          "name": "Find Original Email"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "builtin:BasicAggregator",
+      "version": 1,
+      "parameters": {
+        "feeder": 2
+      },
+      "mapper": {
+        "sender": "{{2.from.address}}",
+        "subject": "{{2.subject}}",
+        "inReplyTo": "{{2.inReplyTo}}",
+        "messageId": "{{2.headers.`message-id`[1]}}",
+        "references": "{{2.references}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0,
+          "name": "Require One Match"
+        }
+      },
+      "flags": {
+        "stopIfEmpty": true
+      }
+    },
+    {
+      "id": 6,
+      "module": "builtin:BasicFeeder",
+      "version": 1,
+      "parameters": {},
+      "filter": {
+        "name": "Stop at candidate limit",
+        "conditions": [
+          [
+            {
+              "a": "{{length(3.array)}}",
+              "b": "1000",
+              "o": "number:less"
+            }
+          ]
+        ]
+      },
+      "mapper": {
+        "array": "{{3.array}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 7,
+      "module": "builtin:BasicAggregator",
+      "version": 1,
+      "parameters": {
+        "feeder": 6
+      },
+      "filter": {
+        "name": "Only original messages",
+        "conditions": [
+          [
+            {
+              "a": "{{6.sender}}",
+              "b": "coordinator@example.invalid",
+              "o": "text:equal"
+            },
+            {
+              "a": "{{6.subject}}",
+              "b": "Attendance Schedule - Week of {{formatDate(setDay(now; 9); \"MM/DD/YYYY\"; \"UTC\")}}",
+              "o": "text:equal"
+            },
+            {
+              "a": "{{6.inReplyTo}}",
+              "b": null,
+              "o": "notexist"
+            },
+            {
+              "a": "{{6.references}}",
+              "b": null,
+              "o": "notexist"
+            }
+          ]
+        ]
+      },
+      "mapper": {
+        "messageId": "{{6.messageId}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 900,
+          "y": 0
+        }
+      },
+      "flags": {
+        "stopIfEmpty": true
+      }
+    },
+    {
+      "id": 8,
+      "module": "google-sheets:updateCell",
+      "version": 2,
+      "parameters": {},
+      "filter": {
+        "name": "Proceed only with exactly one original",
+        "conditions": [
+          [
+            {
+              "a": "{{length(7.array)}}",
+              "b": "1",
+              "o": "number:equal"
+            }
+          ]
+        ]
+      },
+      "mapper": {
+        "cell": "A1",
+        "value": "Attendance Schedule - Week of {{formatDate(setDay(now; 9); \"MM/DD/YYYY\"; \"UTC\")}}",
+        "select": "map",
+        "sheetId": "Schedule",
+        "spreadsheetId": "REPLACE_WITH_SPREADSHEET_ID",
+        "valueInputOption": "USER_ENTERED"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1229,
+          "y": 0,
+          "name": "Update Attendance Heading"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "module": "google-sheets:getCell",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "cell": "A1",
+        "select": "map",
+        "sheetId": "Schedule",
+        "spreadsheetId": "REPLACE_WITH_SPREADSHEET_ID",
+        "valueRenderOption": "UNFORMATTED_VALUE"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1577,
+          "y": 2,
+          "name": "Verify Attendance Heading"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "module": "google-drive:updateAFile",
+      "version": 4,
+      "parameters": {},
+      "filter": {
+        "name": "Require exact A1 heading",
+        "conditions": [
+          [
+            {
+              "a": "{{9.value}}",
+              "b": "Attendance Schedule - Week of {{formatDate(setDay(now; 9); \"MM/DD/YYYY\"; \"UTC\")}}",
+              "o": "text:equal"
+            }
+          ]
+        ]
+      },
+      "mapper": {
+        "file": "REPLACE_WITH_SPREADSHEET_ID",
+        "title": "Attendance Schedule - Week of {{formatDate(setDay(now; 9); \"MM/DD/YYYY\"; \"UTC\")}}",
+        "select": "map",
+        "changeContent": false
+      },
+      "metadata": {
+        "designer": {
+          "x": 2011,
+          "y": 2,
+          "name": "Rename Attendance File"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "module": "google-drive:getAFile",
+      "version": 4,
+      "parameters": {},
+      "mapper": {
+        "file": "REPLACE_WITH_SPREADSHEET_ID",
+        "select": "map",
+        "formatDrawings": "application/pdf",
+        "formatDocuments": "application/pdf",
+        "formatSpreadsheets": "application/pdf",
+        "formatPresentations": "application/pdf"
+      },
+      "metadata": {
+        "designer": {
+          "x": 2359,
+          "y": 0,
+          "name": "Download Attendance PDF"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "module": "email:ActionSendEmail",
+      "version": 7,
+      "parameters": {
+        "saveAfterSent": false
+      },
+      "filter": {
+        "name": "Require nonempty PDF and original Message-ID",
+        "conditions": [
+          [
+            {
+              "a": "{{length(12.data)}}",
+              "b": "0",
+              "o": "number:greater"
+            },
+            {
+              "a": "{{toString(12.data)}}",
+              "b": "%PDF-",
+              "o": "text:startwith"
+            },
+            {
+              "a": "{{7.array[1].messageId}}",
+              "b": null,
+              "o": "exist"
+            },
+            {
+              "a": "{{7.array[1].messageId}}",
+              "b": "",
+              "o": "text:notequal"
+            },
+            {
+              "a": "{{7.array[1].messageId}}",
+              "b": "0",
+              "o": "text:notequal"
+            },
+            {
+              "a": "{{7.array[1].messageId}}",
+              "b": "<0>",
+              "o": "text:notequal"
+            },
+            {
+              "a": "{{7.array[1].messageId}}",
+              "b": "^<[^<>]+@[^<>]+>$",
+              "o": "text:pattern"
+            }
+          ]
+        ]
+      },
+      "mapper": {
+        "cc": [],
+        "to": [
+          "team@example.invalid"
+        ],
+        "bcc": [],
+        "from": "coordinator@example.invalid",
+        "text": "Hello team,\n\nThe attendance schedule for next week is attached. Please reply with any corrections.",
+        "sender": "",
+        "headers": [],
+        "replyTo": "",
+        "subject": "RE: Attendance Schedule - Week of {{formatDate(setDay(now; 9); \"MM/DD/YYYY\"; \"UTC\")}}",
+        "priority": "normal",
+        "inReplyTo": "{{7.array[1].messageId}}",
+        "references": [
+          "{{7.array[1].messageId}}"
+        ],
+        "attachments": [
+          {
+            "cid": "",
+            "data": "{{12.data}}",
+            "fileName": "Attendance Schedule.pdf"
+          }
+        ],
+        "contentType": "text"
+      },
+      "metadata": {
+        "designer": {
+          "x": 2700,
+          "y": 0,
+          "name": "Send Reply"
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": true,
+      "confidential": true,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    },
+    "notes": []
+  }
+}
